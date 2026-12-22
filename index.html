@@ -1,104 +1,1479 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Nectar</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#1b1033">
-<style>
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:#1b1033;color:#fbf6ff;font:16px/1.4 ui-rounded,system-ui,sans-serif;padding:env(safe-area-inset-top) 16px 180px}
-main,header{max-width:900px;margin:auto}header{display:flex;justify-content:space-between;align-items:center}
-button,.add,input[type=search]{font:inherit;border:0;border-radius:99px;padding:10px 18px;background:#ffffff1c;color:inherit;cursor:pointer}
-.add,#play,#install{background:#ffb82e;color:#1b1033;font-weight:700;display:inline-block}
-#files{position:absolute;opacity:0;width:1px}.add:focus-within,button:focus-visible{outline:3px solid #fff}
-h1{font-size:2.4rem;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
-.card{aspect-ratio:1;border-radius:24px;text-align:left;display:flex;align-items:end;font-weight:800;font-size:1.2rem;overflow:hidden}
-input[type=search]{width:100%}.row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border-radius:12px;padding:8px 0}
-.row i{width:48px;height:48px;border-radius:10px;flex:none}.row.on{color:#ffb82e}
-.glass{position:fixed;left:8px;right:8px;max-width:900px;margin:auto;background:#ffffff1f;backdrop-filter:blur(30px) saturate(1.8);-webkit-backdrop-filter:blur(30px) saturate(1.8);border:1px solid #ffffff2e;border-radius:28px}
-#mini{bottom:76px;width:calc(100% - 16px);text-align:left;padding:14px 20px;background:#4a3a70cc}
-nav{bottom:calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;padding:8px}nav button{background:none}nav .on{background:#ffffff2b}
-#player{position:fixed;inset:0;background:#1b1033;display:flex;flex-direction:column;align-items:center;gap:14px;padding:calc(16px + env(safe-area-inset-top)) 20px 24px;text-align:center}
-#art{width:min(60vw,34vh);aspect-ratio:1;border-radius:28px;box-shadow:0 24px 60px #0008}
-#lyr{flex:1;min-height:0;overflow:auto;width:100%}#lyr p{font-size:1.6rem;font-weight:800;margin:12px 0;opacity:.4}#lyr p.on{opacity:1}
-#seek{width:min(500px,100%);accent-color:#ffb82e}
-body,#player{background:#000}:root{--blur:30px;--sat:1.8}
-body{font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif}
-.glass{backdrop-filter:blur(var(--blur)) saturate(var(--sat));-webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat))}#mini{background:#ffffff24}
-.add,#play,#install{background:#fff;color:#000}#seek,#cfg input{accent-color:#fff}.row.on{color:#8fb4ff}
-.grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.card{flex:0 0 min(70vw,260px);aspect-ratio:2/3;scroll-snap-align:start;background-size:cover!important;background-position:center!important;padding:16px;text-shadow:0 1px 8px #000}
-#art{width:72px;height:72px;border-radius:12px;background-size:cover!important;flex:none}.top{display:flex;gap:12px;align-items:center;width:min(600px,100%);text-align:left}
-#lyr{text-align:left;max-width:600px}#lyr p{filter:blur(2px);font-size:2rem}#lyr p.on{filter:none}#lyr p.on span{opacity:.4}#lyr p.on span.lit{opacity:1;text-shadow:0 0 12px #fff8}#lyr small{display:block;font-size:1.1rem}
-#cfg{position:fixed;bottom:150px;left:8px;right:8px;max-width:500px;margin:auto;padding:16px 20px;z-index:2}#cfg input{width:100%}
-#player{padding:0;gap:0;justify-content:flex-end;overflow:hidden;z-index:3}
-#art,#veil{position:absolute;inset:0;width:100%;height:100%;border-radius:0;box-shadow:none;background-size:cover!important;background-position:center top!important}
-#veil{-webkit-backdrop-filter:blur(var(--blur)) saturate(var(--sat));backdrop-filter:blur(var(--blur)) saturate(var(--sat));background:linear-gradient(#0000 35%,#000a);-webkit-mask:linear-gradient(#0000 40%,#000 65%);mask:linear-gradient(#0000 40%,#000 65%)}
-.letra #veil{-webkit-mask:none;mask:none;background:#0007}
-#player>*:not(#art,#veil){position:relative}#close{position:absolute!important;top:calc(8px + env(safe-area-inset-top));width:44px;height:5px;padding:0;background:#fffa}
-#lyr{display:none;margin-top:40px;padding:0 24px}.letra #lyr{display:block}
-#ctl{width:min(500px,100%);padding:0 28px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;text-align:left}
-#now{font-size:1.4rem}#artist{opacity:.7;margin-top:-10px}.line{display:flex;justify-content:space-between;align-items:center}
-.big{justify-content:space-evenly}.big button,#prev,#next,#play{background:none!important;color:#fff!important;padding:8px}
-#ctl input{width:100%;accent-color:#fff;height:6px}
-</style></head><body>
-<header><label class="add">Añadir música<input id="files" type="file" multiple accept="audio/*,image/*,.mp3,.m4a,.lrc"></label><span><button id="gear">Cristal</button> <button id="install" hidden>Instalar app</button></span></header>
-<div id="cfg" class="glass" hidden><label>Desenfoque<input id="blur" type="range" max="60" value="30"></label><label>Vibrancia<input id="sat" type="range" max="300" value="180"></label></div>
-<main><h1 id="title">Inicio</h1><p id="msg" role="status"></p>
-<input id="q" type="search" placeholder="Buscar en tu música" aria-label="Buscar" hidden><div id="view"></div></main>
-<button id="mini" class="glass">Elige una canción</button>
-<nav class="glass"><button id="home" class="on">Inicio</button><button id="lib">Biblioteca</button></nav>
-<section id="player" hidden><div id="art"></div><div id="veil"></div><button id="close" aria-label="Cerrar"></button>
-<div id="lyr"></div><div id="ctl"><strong id="now"></strong><span id="artist"></span>
-<input id="seek" type="range" value="0" max="100" aria-label="Posición"><div class="line"><small id="t1">0:00</small><small id="t2">-0:00</small></div>
-<div class="line big"><button id="prev" aria-label="Anterior"><svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" aria-hidden="true"><path d="M11 6v12L2 12zm11 0v12l-9-6z"/></svg></button><button id="play" aria-label="Pausar o reproducir"></button><button id="next" aria-label="Siguiente"><svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" aria-hidden="true"><path d="M2 6l9 6-9 6zm11 0l9 6-9 6z"/></svg></button></div>
-<input id="vol" type="range" max="1" step="0.01" value="1" aria-label="Volumen"><div class="line"><button id="words">Letra</button><button id="queue">Lista</button></div></div></section>
-<audio id="a"></audio>
-<script>
-const $=id=>document.getElementById(id),a=$('a');let db,songs=[],queue=[],song,lines=[],url,tab='home',last=-1;
-const el=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text||'';return e};
-const color=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return `linear-gradient(140deg,hsl(${h} 75% 58%),hsl(${(h+70)%360} 70% 30%))`};
-const urls={},cover=s=>s.img?`url(${urls[s.name]??=URL.createObjectURL(s.img)})`:color(s.name);
-const base=n=>n.replace(/\.[^.]+$/,''),shuffle=l=>l.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
-const req=indexedDB.open('nectar',1);
-req.onupgradeneeded=()=>req.result.createObjectStore('s',{keyPath:'name'});
-req.onsuccess=()=>{db=req.result;load()};
-req.onerror=()=>$('msg').textContent='No se puede guardar en este navegador. Prueba fuera del modo privado.';
-function load(){db.transaction('s').objectStore('s').getAll().onsuccess=e=>{songs=e.target.result;draw()}}
-function draw(){const v=$('view');v.textContent='';v.className=tab==='home'?'grid':'';$('q').hidden=tab==='home';const h=new Date().getHours();$('title').textContent=tab==='home'?(h<6||h>=21?'Buenas noches':h<14?'Buenos días':'Buenas tardes'):'Biblioteca';
- $('msg').textContent=songs.length?'':'Añade canciones de tu dispositivo para empezar. Con un .lrc del mismo nombre verás la letra.';
- if(!songs.length)return;
- if(tab==='home'){[['Mezcla aleatoria',()=>shuffle(songs)],['Con letra',()=>songs.filter(s=>s.lrc)],['Todo seguido',()=>songs]].forEach(([n,get])=>{const b=el('button','card',n);b.style.background=color(n);b.onclick=()=>{const l=get();l.length?start(l[0],l):$('msg').textContent='Todavía no has añadido letras.'};v.append(b)});songs.forEach(s=>{const b=el('button','card',s.name);b.style.background=cover(s);b.onclick=()=>start(s,songs);v.append(b)});return}
- const list=songs.filter(s=>s.name.toLowerCase().includes($('q').value.toLowerCase()));
- for(const s of list){const b=el('button','row'+(s.name===song?.name?' on':'')),i=el('i','');i.style.background=cover(s);i.style.backgroundSize='cover';b.append(i,el('span','',s.name));b.onclick=()=>start(s,list);v.append(b)}}
-$('q').oninput=draw;
-for(const id of ['home','lib'])$(id).onclick=()=>{tab=id;$('home').className=id==='home'?'on':'';$('lib').className=id==='lib'?'on':'';draw()};
-$('files').onchange=async e=>{const all=[...e.target.files],lrc={},img={},isL=f=>/\.lrc$/i.test(f.name),isI=f=>f.type.startsWith('image/');
- for(const f of all){if(isL(f))lrc[base(f.name)]=await f.text();if(isI(f))img[base(f.name)]=f}
- const t=db.transaction('s','readwrite'),st=t.objectStore('s');
- const add=(n,d)=>{const g=st.get(n);g.onsuccess=()=>{const o=g.result||{name:n};if(lrc[n])o.lrc=lrc[n];if(img[n]){o.img=img[n];delete urls[n]}Object.assign(o,d);if(o.file){o.lrc??='';st.put(o)}}};
- const audio=all.filter(f=>!isL(f)&&!isI(f));
- for(const f of audio)add(base(f.name),{file:f});
- for(const n of new Set([...Object.keys(lrc),...Object.keys(img)]))if(!audio.some(f=>base(f.name)===n))add(n);
- t.oncomplete=load;t.onabort=()=>$('msg').textContent='No se han podido guardar. Puede que falte espacio.';e.target.value=''};
-function parse(x){const o=[];for(const l of x.split('\n')){const text=l.replace(/\[[^\]]*\]/g,'').trim();for(const m of l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g))o.push({t:+m[1]*60+ +m[2],text})}return o.sort((x,y)=>x.t-y.t)}
-function start(s,list){song=s;queue=list;URL.revokeObjectURL(url);url=URL.createObjectURL(s.file);a.src=url;a.play();
- const [who,...t]=s.name.split(' - ');$('now').textContent=t.join(' - ')||who;$('artist').textContent=t.length?who:'';$('mini').textContent=s.name;$('art').style.background=cover(s);
- lines=parse(s.lrc);last=-1;$('lyr').textContent='';lines=lines.reduce((o,l)=>{const p=o.at(-1);p&&p.t===l.t?p.tr=l.text:o.push(l);return o},[]);
- lines.forEach(l=>{const p=el('p','');(l.text||'♪').split(' ').forEach(w=>p.append(el('span','',w+' ')));if(l.tr)p.append(el('small','',l.tr));$('lyr').append(p)});$('player').hidden=false;draw();
- if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'Nectar'})}
-const step=d=>{if(queue.length)start(queue[(queue.indexOf(song)+d+queue.length)%queue.length],queue)};
-$('play').onclick=()=>a.paused?a.play():a.pause();$('prev').onclick=()=>step(-1);$('next').onclick=a.onended=()=>step(1);
-$('mini').onclick=()=>{if(song)$('player').hidden=false};$('close').onclick=()=>$('player').hidden=true;
-const icon=d=>`<svg viewBox="0 0 24 24" width="52" height="52" fill="#fff" aria-hidden="true"><path d="${d}"/></svg>`;
-a.onplay=()=>$('play').innerHTML=icon('M6 5h4v14H6zm8 0h4v14h-4z');a.onpause=()=>$('play').innerHTML=icon('M7 4l13 8-13 8z');
-const time=x=>isFinite(x)?Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0'):'0:00';
-a.addEventListener('timeupdate',()=>{$('t1').textContent=time(a.currentTime);$('t2').textContent='-'+time(a.duration-a.currentTime)});
-$('vol').oninput=e=>a.volume=e.target.value;
-$('words').onclick=()=>$('player').classList.toggle('letra');
-$('queue').onclick=()=>{$('player').hidden=true;$('lib').click()};
-a.ontimeupdate=()=>{$('seek').value=a.currentTime/a.duration*100||0;const i=lines.findLastIndex(l=>l.t<=a.currentTime);if(i!==last){last=i;[...$('lyr').children].forEach((p,j)=>p.className=j===i?'on':'');$('lyr').children[i]?.scrollIntoView({block:'center',behavior:'smooth'})}};
-a.addEventListener('timeupdate',()=>{const p=$('lyr').children[last];if(!p)return;const w=p.querySelectorAll('span'),from=lines[last].t,dur=Math.min((lines[last+1]?.t??from+4)-from,6),n=(a.currentTime-from)/dur*w.length;w.forEach((x,j)=>x.className=j<=n?'lit':'')});
-$('gear').onclick=()=>$('cfg').hidden=!$('cfg').hidden;
-for(const [id,v,f] of [['blur','--blur',x=>x+'px'],['sat','--sat',x=>x/100]]){const set=x=>document.documentElement.style.setProperty(v,f(x));try{const x=localStorage.getItem(id);if(x){$(id).value=x;set(x)}}catch{}$(id).oninput=e=>{set(e.target.value);try{localStorage.setItem(id,e.target.value)}catch{}}}
-$('seek').oninput=e=>{if(a.duration)a.currentTime=e.target.value/100*a.duration};
-if('mediaSession' in navigator){navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));navigator.mediaSession.setActionHandler('nexttrack',()=>step(1))}
-let prompt_;addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e;$('install').hidden=false});
-$('install').onclick=()=>{prompt_.prompt();$('install').hidden=true};
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
-</script></body></html>
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Peach — Reproductor de Música</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- jsmediatags para extracción de metadatos ID3 / carátulas -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js"></script>
+
+  <style>
+    :root {
+      --blur-amount: 15px;
+      --vibrancy-amount: 100%;
+      --bg-base: #000000;
+      --bg-surface: #050505;
+      --player-accent: #1d4ed8;
+      --player-accent-2: #0f172a;
+      --glass-bg: rgba(255, 255, 255, 0.08);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-base);
+      color: #ffffff;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    /* Clase global de Glassmorphism dinámico */
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(var(--blur-amount)) saturate(var(--vibrancy-amount));
+      -webkit-backdrop-filter: blur(var(--blur-amount)) saturate(var(--vibrancy-amount));
+      border: 1px solid var(--glass-border);
+    }
+
+    .glass-strong {
+      background: rgba(18, 18, 22, 0.55);
+      backdrop-filter: blur(var(--blur-amount)) saturate(var(--vibrancy-amount));
+      -webkit-backdrop-filter: blur(var(--blur-amount)) saturate(var(--vibrancy-amount));
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    /* Scrollbars ocultos pero funcionales */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Carrusel horizontal con scroll-snap */
+    .carousel-snap {
+      scroll-snap-type: x mandatory;
+      scroll-padding-left: 20px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .carousel-card {
+      scroll-snap-align: start;
+      border-radius: 20px;
+      transition: transform 0.35s var(--ease-spring), box-shadow 0.35s var(--ease-spring);
+    }
+    .carousel-card:active {
+      transform: scale(0.96);
+    }
+
+    /* Vistas deslizantes (Reproductor Expandido & Ajustes de Cristal) */
+    .sheet-view {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      transform: translateY(100%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.48s var(--ease-spring), opacity 0.32s ease;
+    }
+    .sheet-view.open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-right {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      transform: translateX(100%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.42s var(--ease-spring), opacity 0.28s ease;
+    }
+    .modal-right.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Fondo inmersivo del reproductor expandido */
+    .player-bg {
+      background:
+        radial-gradient(circle at 20% 15%, var(--player-accent) 0%, transparent 60%),
+        radial-gradient(circle at 85% 80%, var(--player-accent-2) 0%, transparent 65%),
+        linear-gradient(180deg, #070709 0%, #000000 100%);
+      transition: background 0.8s ease;
+    }
+
+    /* Letras sincronizadas estilo Apple Music */
+    .lyrics-container {
+      mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 84%, transparent 100%);
+      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 84%, transparent 100%);
+    }
+    .lyric-line {
+      color: rgba(255, 255, 255, 0.9);
+      opacity: 0.4;
+      filter: blur(2px);
+      transform: scale(0.95);
+      transform-origin: left center;
+      transition: opacity 0.45s var(--ease-spring),
+                  filter 0.45s var(--ease-spring),
+                  transform 0.45s var(--ease-spring),
+                  color 0.35s ease;
+      cursor: pointer;
+    }
+    .lyric-line:hover {
+      opacity: 0.72;
+    }
+    .lyric-line.active {
+      color: #ffffff;
+      opacity: 1;
+      filter: blur(0px);
+      transform: scale(1);
+    }
+
+    /* Sliders personalizados */
+    input[type="range"].peach-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].peach-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+      transition: transform 0.18s ease;
+    }
+    input[type="range"].peach-slider::-webkit-slider-thumb:active {
+      transform: scale(1.18);
+    }
+    input[type="range"].peach-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Slider del progreso de audio */
+    input[type="range"].seek-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].seek-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Animación suave de portada cuando suena */
+    .artwork-wrap {
+      transition: transform 0.5s var(--ease-spring), box-shadow 0.5s var(--ease-spring);
+    }
+    .artwork-wrap.playing {
+      transform: scale(1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .artwork-wrap.paused {
+      transform: scale(0.92);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Toast de notificaciones */
+    #toast {
+      transition: transform 0.35s var(--ease-spring), opacity 0.25s ease;
+    }
+  </style>
+</head>
+<body class="bg-black text-white select-none">
+
+  <!-- Inputs ocultos para importación -->
+  <input id="audio-file-input" type="file" accept="audio/*,.mp3,.flac,.wav,.ogg,.m4a" multiple class="hidden" />
+  <input id="folder-file-input" type="file" webkitdirectory directory multiple class="hidden" />
+  <input id="lrc-file-input" type="file" accept=".lrc,.txt" class="hidden" />
+  <input id="track-lrc-input" type="file" accept=".lrc,.txt" class="hidden" />
+
+  <!-- =========================================================
+       VISTA 1: PANTALLA DE INICIO ("PEACH")
+       ========================================================= -->
+  <div id="home-view" class="relative w-full h-full flex flex-col overflow-y-auto no-scrollbar pb-32">
+    <!-- Cabecera -->
+    <header class="sticky top-0 z-20 px-5 pt-5 pb-3 flex items-center justify-between bg-gradient-to-b from-black via-black/80 to-transparent">
+      <div class="flex items-center gap-2.5">
+        <!-- Isotipo SVG minimalista de melocotón blanco -->
+        <svg class="w-8 h-8 text-white drop-shadow" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M18 10.5C15.5 7 11 6.5 8 9.2C4.2 12.6 4.8 19.6 9.6 25.1C13 29 16.5 31 18 31C19.5 31 23 29 26.4 25.1C31.2 19.6 31.8 12.6 28 9.2C25 6.5 20.5 7 18 10.5Z" fill="#FFFFFF"/>
+          <path d="M18 10.5C18.5 7 21 4.5 25 4C24.5 7.5 21.8 9.8 18 10.5Z" fill="#FFFFFF" opacity="0.9"/>
+          <path d="M18 11.5C16.2 14.5 16.2 21 18 28.5" stroke="#000000" stroke-width="1.6" stroke-linecap="round" opacity="0.22"/>
+        </svg>
+        <h1 class="text-[26px] font-extrabold tracking-tight leading-none">Peach</h1>
+      </div>
+
+      <!-- Botón circular translúcido de ajustes (Cristal) -->
+      <button id="open-cristal-btn" aria-label="Ajustes de Cristal" class="glass-panel w-11 h-11 rounded-full flex items-center justify-center text-white hover:bg-white/15 active:scale-95 transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Saludo dinámico -->
+    <section class="px-5 pt-2 pb-4">
+      <p id="greeting-subtitle" class="text-xs font-medium uppercase tracking-widest text-neutral-500 mb-1">Tu biblioteca personal</p>
+      <h2 id="greeting-text" class="text-3xl sm:text-4xl font-bold tracking-tight text-white">Buenas tardes</h2>
+    </section>
+
+    <!-- Carrusel horizontal de tarjetas verticales grandes -->
+    <section class="w-full mb-6">
+      <div class="px-5 flex items-center justify-between mb-3">
+        <h3 class="text-sm font-semibold text-neutral-300 tracking-wide">Escuchar ahora</h3>
+        <span id="track-count-badge" class="text-xs text-neutral-500 font-medium">4 pistas</span>
+      </div>
+      <div id="carousel-container" class="carousel-snap flex gap-4 overflow-x-auto no-scrollbar px-5 pb-2">
+        <!-- Tarjetas generadas dinámicamente -->
+      </div>
+    </section>
+
+    <!-- Botones de importación local -->
+    <section class="px-5 mb-7">
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <button id="btn-import-audio" class="glass-panel rounded-2xl p-3.5 flex items-center gap-3 hover:bg-white/12 active:scale-[0.98] transition text-left">
+          <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13"/>
+              <circle cx="6" cy="18" r="3"/>
+              <circle cx="18" cy="16" r="3"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-white truncate">Importar audio</p>
+            <p class="text-[11px] text-neutral-400 truncate">MP3, FLAC, WAV</p>
+          </div>
+        </button>
+
+        <button id="btn-import-folder" class="glass-panel rounded-2xl p-3.5 flex items-center gap-3 hover:bg-white/12 active:scale-[0.98] transition text-left">
+          <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              <line x1="12" y1="11" x2="12" y2="17"/>
+              <line x1="9" y1="14" x2="15" y2="14"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-white truncate">Carpeta</p>
+            <p class="text-[11px] text-neutral-400 truncate">Añadir lote</p>
+          </div>
+        </button>
+
+        <button id="btn-import-lrc-home" class="glass-panel rounded-2xl p-3.5 flex items-center gap-3 hover:bg-white/12 active:scale-[0.98] transition text-left col-span-2 sm:col-span-1">
+          <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="8" y1="13" x2="16" y2="13"/>
+              <line x1="8" y1="17" x2="13" y2="17"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-white truncate">Letras .LRC</p>
+            <p class="text-[11px] text-neutral-400 truncate">Sincronizar pista</p>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Lista de canciones -->
+    <section class="px-5">
+      <h3 class="text-sm font-semibold text-neutral-300 tracking-wide mb-3">Todas las pistas</h3>
+      <div id="track-list-container" class="flex flex-col gap-2">
+        <!-- Filas generadas dinámicamente -->
+      </div>
+    </section>
+  </div>
+
+  <!-- Mini-Reproductor flotante glassmórfico -->
+  <div id="mini-player" class="fixed bottom-4 left-4 right-4 z-30 max-w-xl mx-auto hidden">
+    <div id="mini-player-bar" class="glass-strong rounded-2xl p-2.5 pr-3 flex items-center gap-3 shadow-2xl cursor-pointer active:scale-[0.99] transition">
+      <img id="mini-cover" src="" alt="Portada" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-neutral-900" />
+      <div class="flex-1 min-w-0">
+        <p id="mini-title" class="text-sm font-semibold text-white truncate">—</p>
+        <p id="mini-artist" class="text-xs text-neutral-400 truncate">—</p>
+      </div>
+      <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+        <button id="mini-play-btn" aria-label="Reproducir o pausar" class="w-10 h-10 rounded-full flex items-center justify-center text-white hover:bg-white/10 active:scale-90 transition">
+          <svg id="mini-play-icon" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+        </button>
+        <button id="mini-next-btn" aria-label="Siguiente pista" class="w-9 h-9 rounded-full flex items-center justify-center text-white/80 hover:bg-white/10 active:scale-90 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <!-- Barra de progreso sutil en el mini-reproductor -->
+    <div class="absolute bottom-0 left-3 right-3 h-[2px] bg-white/10 rounded-full overflow-hidden pointer-events-none">
+      <div id="mini-progress-fill" class="h-full bg-white w-0 transition-[width] duration-150"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       VISTA 2: REPRODUCTOR EXPANDIDO Y LETRAS SINCRONIZADAS
+       ========================================================= -->
+  <div id="player-view" class="sheet-view player-bg flex flex-col">
+    <!-- Cabecera compacta -->
+    <header class="px-5 pt-5 pb-3 flex items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-3 min-w-0 flex-1">
+        <button id="close-player-btn" aria-label="Minimizar reproductor" class="w-9 h-9 rounded-full glass-panel flex items-center justify-center text-white shrink-0 active:scale-90 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <img id="player-thumb" src="" alt="Miniatura" class="w-12 h-12 rounded-xl object-cover shrink-0 shadow-lg bg-neutral-900" />
+        <div class="min-w-0">
+          <h2 id="player-header-title" class="text-[15px] font-bold text-white truncate leading-tight">—</h2>
+          <p id="player-header-artist" class="text-xs text-white/65 truncate mt-0.5">—</p>
+        </div>
+      </div>
+
+      <!-- Botón de menú (...) -->
+      <div class="relative">
+        <button id="player-menu-btn" aria-label="Más opciones" class="w-9 h-9 rounded-full glass-panel flex items-center justify-center text-white active:scale-90 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="5" cy="12" r="2"/>
+            <circle cx="12" cy="12" r="2"/>
+            <circle cx="19" cy="12" r="2"/>
+          </svg>
+        </button>
+        <!-- Menú desplegable -->
+        <div id="player-menu-dropdown" class="hidden absolute right-0 mt-2 w-52 glass-strong rounded-2xl p-1.5 shadow-2xl z-50">
+          <button id="menu-load-lrc" class="w-full text-left px-3 py-2.5 rounded-xl text-sm text-white hover:bg-white/10 flex items-center gap-2.5 transition">
+            <svg class="w-4 h-4 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Cargar archivo .LRC
+          </button>
+          <button id="menu-open-cristal" class="w-full text-left px-3 py-2.5 rounded-xl text-sm text-white hover:bg-white/10 flex items-center gap-2.5 transition">
+            <svg class="w-4 h-4 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            Ajustes de Cristal
+          </button>
+          <button id="menu-delete-track" class="hidden w-full text-left px-3 py-2.5 rounded-xl text-sm text-red-400 hover:bg-red-500/15 flex items-center gap-2.5 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            Eliminar de biblioteca
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Selector de vista: Portada / Letras -->
+    <div class="px-5 flex justify-center mb-2 shrink-0">
+      <div class="glass-panel rounded-full p-1 inline-flex items-center gap-1">
+        <button id="tab-artwork" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-black transition">Portada</button>
+        <button id="tab-lyrics" class="px-4 py-1.5 rounded-full text-xs font-semibold text-white/75 hover:text-white transition">Letras</button>
+      </div>
+    </div>
+
+    <!-- Área central intercambiable -->
+    <div class="flex-1 min-h-0 relative px-6 flex items-center justify-center overflow-hidden">
+      <!-- Panel A: Portada grande -->
+      <div id="artwork-panel" class="w-full max-w-sm flex flex-col items-center justify-center transition-opacity duration-300">
+        <div id="artwork-wrap" class="artwork-wrap paused w-full aspect-square rounded-[28px] overflow-hidden bg-neutral-900">
+          <img id="player-cover-large" src="" alt="Portada del álbum" class="w-full h-full object-cover" />
+        </div>
+        <div class="w-full mt-7 text-left">
+          <h3 id="player-title-large" class="text-2xl font-bold text-white truncate">—</h3>
+          <p id="player-artist-large" class="text-base text-white/65 truncate mt-1">—</p>
+        </div>
+      </div>
+
+      <!-- Panel B: Letras Sincronizadas en tiempo real -->
+      <div id="lyrics-panel" class="hidden w-full max-w-xl h-full lyrics-container overflow-y-auto no-scrollbar py-28">
+        <div id="lyrics-list" class="flex flex-col gap-6 px-1">
+          <!-- Versos generados dinámicamente -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Controles de reproducción inferiores -->
+    <footer class="px-6 pt-3 pb-8 max-w-xl w-full mx-auto shrink-0">
+      <!-- Barra de progreso -->
+      <div class="mb-5">
+        <input id="seek-slider" type="range" min="0" max="100" value="0" step="0.1" class="seek-slider" />
+        <div class="flex justify-between text-[11px] font-medium text-white/60 mt-2 tabular-nums">
+          <span id="time-current">0:00</span>
+          <span id="time-duration">0:00</span>
+        </div>
+      </div>
+
+      <!-- Botonera principal -->
+      <div class="flex items-center justify-between gap-4">
+        <button id="player-lrc-btn" title="Cargar archivo .LRC" class="w-11 h-11 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 active:scale-90 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+        </button>
+
+        <div class="flex items-center gap-6">
+          <button id="player-prev-btn" aria-label="Anterior" class="w-12 h-12 rounded-full flex items-center justify-center text-white hover:bg-white/10 active:scale-90 transition">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/>
+            </svg>
+          </button>
+
+          <button id="player-play-btn" aria-label="Reproducir o pausar" class="w-18 h-18 w-[72px] h-[72px] rounded-full bg-white text-black flex items-center justify-center shadow-2xl active:scale-92 transition">
+            <svg id="player-play-icon" class="w-9 h-9 translate-x-[1px]" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+          </button>
+
+          <button id="player-next-btn" aria-label="Siguiente" class="w-12 h-12 rounded-full flex items-center justify-center text-white hover:bg-white/10 active:scale-90 transition">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+            </svg>
+          </button>
+        </div>
+
+        <button id="player-toggle-lyrics-quick" title="Alternar letras" class="w-11 h-11 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 active:scale-90 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"/>
+            <line x1="4" y1="12" x2="14" y2="12"/>
+            <line x1="4" y1="18" x2="17" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       VISTA 3: AJUSTES DE CRISTAL (MODAL DESLIZANTE)
+       ========================================================= -->
+  <div id="cristal-view" class="modal-right bg-black/95 backdrop-blur-xl flex flex-col">
+    <!-- Cabecera -->
+    <header class="px-5 pt-5 pb-4 flex items-center justify-between">
+      <button id="close-cristal-btn" aria-label="Volver" class="glass-panel w-10 h-10 rounded-full flex items-center justify-center text-white hover:bg-white/15 active:scale-90 transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </button>
+      <h2 class="text-lg font-bold tracking-tight text-white">Cristal</h2>
+      <div class="w-10"></div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto no-scrollbar px-5 pb-10 max-w-lg w-full mx-auto">
+      <!-- Tarjeta de vista previa en vivo -->
+      <div class="relative w-full h-56 rounded-[24px] overflow-hidden mb-8 border border-white/15 shadow-2xl">
+        <!-- Imagen colorida de muestra (SVG de gradientes vibrantes) -->
+        <svg class="w-full h-full object-cover" viewBox="0 0 600 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ff6b6b"/>
+              <stop offset="45%" stop-color="#7c3aed"/>
+              <stop offset="100%" stop-color="#0ea5e9"/>
+            </linearGradient>
+            <radialGradient id="orb1" cx="25%" cy="30%" r="45%">
+              <stop offset="0%" stop-color="#fde047" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="orb2" cx="80%" cy="70%" r="45%">
+              <stop offset="0%" stop-color="#fb7185" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#fb7185" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="600" height="320" fill="url(#bgGrad)"/>
+          <circle cx="150" cy="95" r="145" fill="url(#orb1)"/>
+          <circle cx="480" cy="220" r="150" fill="url(#orb2)"/>
+          <circle cx="310" cy="145" r="55" fill="#ffffff" opacity="0.22"/>
+          <path d="M0 245 Q150 170 300 230 T600 205 L600 320 L0 320 Z" fill="#000000" opacity="0.22"/>
+        </svg>
+
+        <!-- Barra flotante translúcida "Buscar" que reacciona en vivo -->
+        <div class="absolute inset-0 flex flex-col items-center justify-center p-6">
+          <div class="glass-panel w-full max-w-xs rounded-full px-4 py-3 flex items-center gap-3 shadow-xl">
+            <svg class="w-4 h-4 text-white/85 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <span class="text-sm font-medium text-white/90">Buscar</span>
+          </div>
+          <p class="text-[11px] font-medium text-white/80 mt-4 drop-shadow">Vista previa en tiempo real</p>
+        </div>
+      </div>
+
+      <!-- Sliders de Cristal -->
+      <div class="glass-panel rounded-3xl p-5 flex flex-col gap-7">
+        <!-- Desenfoque -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2.5">
+              <svg class="w-5 h-5 text-white/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" opacity="0.35"/>
+                <circle cx="12" cy="12" r="5" opacity="0.65"/>
+                <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+              </svg>
+              <label for="blur-slider" class="text-sm font-semibold text-white">Desenfoque</label>
+            </div>
+            <span id="blur-value" class="text-sm font-semibold text-neutral-300 tabular-nums">15px</span>
+          </div>
+          <input id="blur-slider" type="range" min="0" max="40" value="15" step="1" class="peach-slider" />
+          <div class="flex justify-between text-[11px] text-neutral-500 mt-1.5">
+            <span>0px</span>
+            <span>40px</span>
+          </div>
+        </div>
+
+        <div class="h-px bg-white/10"></div>
+
+        <!-- Vibrancia -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2.5">
+              <svg class="w-5 h-5 text-white/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"/>
+                <line x1="12" y1="1" x2="12" y2="3"/>
+                <line x1="12" y1="21" x2="12" y2="23"/>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                <line x1="1" y1="12" x2="3" y2="12"/>
+                <line x1="21" y1="12" x2="23" y2="12"/>
+              </svg>
+              <label for="vibrancy-slider" class="text-sm font-semibold text-white">Vibrancia</label>
+            </div>
+            <span id="vibrancy-value" class="text-sm font-semibold text-neutral-300 tabular-nums">100%</span>
+          </div>
+          <input id="vibrancy-slider" type="range" min="50" max="200" value="100" step="5" class="peach-slider" />
+          <div class="flex justify-between text-[11px] text-neutral-500 mt-1.5">
+            <span>50%</span>
+            <span>200%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botón restablecer -->
+      <button id="reset-cristal-btn" class="w-full mt-5 py-3.5 rounded-2xl glass-panel text-sm font-semibold text-white/85 hover:text-white hover:bg-white/12 active:scale-[0.98] transition">
+        Restablecer valores predeterminados
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast de mensajes -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 -translate-y-24 opacity-0 z-[60] glass-strong px-4 py-2.5 rounded-full text-xs font-semibold text-white shadow-2xl pointer-events-none">
+    Listo
+  </div>
+
+  <!-- Elemento <audio> real para pistas importadas -->
+  <audio id="audio-engine" preload="metadata"></audio>
+
+  <script>
+    /* =====================================================================
+       0. MANIFEST PWA DINÁMICO (PARA INSTALACIÓN DESDE UN SOLO ARCHIVO)
+       ===================================================================== */
+    (function setupDynamicManifest() {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#000"/><path d="M96 58C82 40 58 37 42 51C22 69 25 107 51 136C69 156 88 167 96 167C104 167 123 156 141 136C167 107 170 69 150 51C134 37 110 40 96 58Z" fill="#fff"/></svg>`;
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+      const manifest = {
+        name: 'Peach Music Player',
+        short_name: 'Peach',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#000000',
+        theme_color: '#000000',
+        icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml' }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+    })();
+
+    /* =====================================================================
+       1. UTILIDADES Y PORTADAS SVG ESTÉTICAS
+       ===================================================================== */
+    function makeSvgCover(c1, c2, c3, label) {
+      const safeLabel = (label || '♪').replace(/[<>&"]/g, '');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${c1}"/>
+            <stop offset="55%" stop-color="${c2}"/>
+            <stop offset="100%" stop-color="${c3}"/>
+          </linearGradient>
+          <radialGradient id="r" cx="72%" cy="28%" r="55%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="400" height="400" fill="url(#g)"/>
+        <circle cx="290" cy="110" r="170" fill="url(#r)"/>
+        <circle cx="110" cy="310" r="130" fill="#000" opacity="0.18"/>
+        <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="rgba(255,255,255,0.22)" font-family="Inter, sans-serif" font-size="112" font-weight="800">${safeLabel}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function generateFallbackCover(title) {
+      const palettes = [
+        ['#3b82f6', '#1e3a8a', '#0f172a'],
+        ['#ec4899', '#7e22ce', '#1e1b4b'],
+        ['#f97316', '#be123c', '#18181b'],
+        ['#10b981', '#0f766e', '#09090b'],
+        ['#6366f1', '#4338ca', '#0f172a']
+      ];
+      let hash = 0;
+      for (let i = 0; i < (title || '').length; i++) hash = title.charCodeAt(i) + ((hash << 5) - hash);
+      const p = palettes[Math.abs(hash) % palettes.length];
+      const initials = (title || 'P').trim().slice(0, 1).toUpperCase();
+      return makeSvgCover(p[0], p[1], p[2], initials);
+    }
+
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('-translate-y-24', 'opacity-0');
+      el.classList.add('translate-y-0', 'opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('-translate-y-24', 'opacity-0');
+        el.classList.remove('translate-y-0', 'opacity-100');
+      }, 2400);
+    }
+
+    /* =====================================================================
+       2. PISTAS DE DEMOSTRACIÓN (CON LETRAS SINCRONIZADAS + TRADUCCIÓN)
+       ===================================================================== */
+    const DEMO_TRACKS = [
+      {
+        id: 'demo-1',
+        isDemo: true,
+        title: 'Midnight Glass',
+        artist: 'Peach Collective',
+        duration: 42,
+        accent: '#1d4ed8',
+        accent2: '#312e81',
+        cover: makeSvgCover('#3b82f6', '#1e40af', '#090d1e', 'M'),
+        chords: [[261.63, 329.63, 392.00], [220.00, 261.63, 329.63], [174.61, 220.00, 261.63], [196.00, 246.94, 293.66]],
+        lyrics: [
+          { time: 0, text: 'City lights dissolve behind the glass', translation: 'Las luces de la ciudad se disuelven tras el cristal' },
+          { time: 5, text: 'Every shadow slows down in the blue', translation: 'Cada sombra se detiene en el azul' },
+          { time: 10, text: 'We float inside the echo of a chord', translation: 'Flotamos dentro del eco de un acorde' },
+          { time: 16, text: 'Nothing left to say, just hear it bloom', translation: 'Nada más que decir, solo escúchalo florecer' },
+          { time: 22, text: 'Silver waves are rolling through the room', translation: 'Olas de plata recorren la habitación' },
+          { time: 28, text: 'Hold the silence till the morning glows', translation: 'Sostén el silencio hasta que brille la mañana' },
+          { time: 35, text: 'Midnight glass remembers where we go', translation: 'El cristal de medianoche recuerda adónde vamos' }
+        ]
+      },
+      {
+        id: 'demo-2',
+        isDemo: true,
+        title: 'Terciopelo Solar',
+        artist: 'Nora Valencia',
+        duration: 38,
+        accent: '#ea580c',
+        accent2: '#9f1239',
+        cover: makeSvgCover('#fb923c', '#e11d48', '#1c0f13', 'T'),
+        chords: [[293.66, 349.23, 440.00], [220.00, 261.63, 329.63], [233.08, 293.66, 349.23], [261.63, 329.63, 392.00]],
+        lyrics: [
+          { time: 0, text: 'El sol se dobla sobre la terraza', translation: '' },
+          { time: 6, text: 'Pintando sombras de color melocotón', translation: '' },
+          { time: 12, text: 'Tu voz resuena suave entre las plantas', translation: '' },
+          { time: 19, text: 'Como un vinilo girando sin reloj', translation: '' },
+          { time: 26, text: 'Deja que la tarde se quede aquí', translation: '' },
+          { time: 32, text: 'En el terciopelo tibio de tu luz', translation: '' }
+        ]
+      },
+      {
+        id: 'demo-3',
+        isDemo: true,
+        title: 'Cobalt Dreams',
+        artist: 'Sora & Lune',
+        duration: 40,
+        accent: '#7c3aed',
+        accent2: '#0f172a',
+        cover: makeSvgCover('#a855f7', '#4c1d95', '#0b0618', 'C'),
+        chords: [[246.94, 293.66, 369.99], [196.00, 246.94, 293.66], [220.00, 277.18, 329.63], [164.81, 207.65, 246.94]],
+        lyrics: [
+          { time: 0, text: 'Static turns to rain upon the roof', translation: 'La estática se vuelve lluvia en el tejado' },
+          { time: 6, text: 'Violet neon humming low and clear', translation: 'Neón violeta zumbando bajo y claro' },
+          { time: 13, text: 'Close your eyes and let the bassline breathe', translation: 'Cierra los ojos y deja respirar el bajo' },
+          { time: 20, text: 'Every distant star is leaning near', translation: 'Cada estrella lejana se inclina cerca' },
+          { time: 27, text: 'Drifting through a quiet cobalt dream', translation: 'A la deriva en un tranquilo sueño cobalto' },
+          { time: 34, text: 'Stay until the sky begins to fade', translation: 'Quédate hasta que el cielo empiece a desvanecerse' }
+        ]
+      },
+      {
+        id: 'demo-4',
+        isDemo: true,
+        title: 'Lluvia de Cristal',
+        artist: 'Mateo Serra',
+        duration: 36,
+        accent: '#0d9488',
+        accent2: '#064e3b',
+        cover: makeSvgCover('#2dd4bf', '#0f766e', '#041a18', 'L'),
+        chords: [[261.63, 311.13, 392.00], [207.65, 261.63, 311.13], [233.08, 293.66, 349.23], [196.00, 246.94, 293.66]],
+        lyrics: [
+          { time: 0, text: 'Gotas claras golpean el balcón', translation: '' },
+          { time: 6, text: 'Marcando un pulso lento y mineral', translation: '' },
+          { time: 12, text: 'El cuarto brilla verde en la penumbra', translation: '' },
+          { time: 18, text: 'Como el reflejo suave de un cristal', translation: '' },
+          { time: 25, text: 'No hace falta prisa para respirar', translation: '' },
+          { time: 31, text: 'Solo escuchar la lluvia regresar', translation: '' }
+        ]
+      }
+    ];
+
+    /* =====================================================================
+       3. INDEXEDDB PARA PERSISTENCIA LOCAL
+       ===================================================================== */
+    const DB_NAME = 'PeachAudioDB';
+    const STORE_NAME = 'tracks';
+    let db = null;
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbSaveTrack(trackObj) {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(trackObj);
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGetAllTracks() {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve([]);
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbDeleteTrack(id) {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    /* =====================================================================
+       4. MOTOR DE AUDIO (HTML5 AUDIO + SINTETIZADOR WEB AUDIO PARA DEMOS)
+       ===================================================================== */
+    const audioEl = document.getElementById('audio-engine');
+    let audioCtx = null;
+    let demoInterval = null;
+    let demoSynthInterval = null;
+    let demoCurrentTime = 0;
+    let demoIsPlaying = false;
+
+    function stopDemoAudio() {
+      clearInterval(demoInterval);
+      clearInterval(demoSynthInterval);
+      demoInterval = null;
+      demoSynthInterval = null;
+      demoIsPlaying = false;
+    }
+
+    function playAmbientChord(freqs) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        freqs.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = idx === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(f, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.03, now + 0.8);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.6);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 3.7);
+        });
+      } catch (e) {
+        // Si el navegador bloquea AudioContext, el temporizador sigue funcionando
+      }
+    }
+
+    function startDemoPlayback(track) {
+      stopDemoAudio();
+      demoIsPlaying = true;
+      let chordIndex = Math.floor(demoCurrentTime / 4) % track.chords.length;
+      playAmbientChord(track.chords[chordIndex]);
+
+      demoSynthInterval = setInterval(() => {
+        if (!demoIsPlaying) return;
+        chordIndex = (chordIndex + 1) % track.chords.length;
+        playAmbientChord(track.chords[chordIndex]);
+      }, 3800);
+
+      demoInterval = setInterval(() => {
+        if (!demoIsPlaying) return;
+        demoCurrentTime += 0.1;
+        if (demoCurrentTime >= track.duration) {
+          nextTrack();
+          return;
+        }
+        updateProgressUI(demoCurrentTime, track.duration);
+        syncLyricsUI(demoCurrentTime);
+      }, 100);
+    }
+
+    /* =====================================================================
+       5. PARSER DE LETRAS .LRC (SOPORTA LÍNEA DE TRADUCCIÓN CON " | ")
+       ===================================================================== */
+    function parseLRC(lrcText) {
+      const lines = lrcText.split(/\r?\n/);
+      const result = [];
+      const timeRegex = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
+
+      lines.forEach((raw) => {
+        let match;
+        const times = [];
+        while ((match = timeRegex.exec(raw)) !== null) {
+          const min = parseInt(match[1], 10);
+          const sec = parseInt(match[2], 10);
+          const ms = match[3] ? parseInt(match[3].padEnd(3, '0'), 10) : 0;
+          times.push(min * 60 + sec + ms / 1000);
+        }
+        const content = raw.replace(timeRegex, '').trim();
+        if (!content || times.length === 0) return;
+        const parts = content.split('|').map((s) => s.trim());
+        times.forEach((t) => {
+          result.push({
+            time: t,
+            text: parts[0],
+            translation: parts[1] || ''
+          });
+        });
+      });
+
+      result.sort((a, b) => a.time - b.time);
+      return result;
+    }
+
+    /* =====================================================================
+       6. EXTRACCIÓN DE COLOR DOMINANTE CON CANVAS API
+       ===================================================================== */
+    function applyDominantColor(imageSrc, fallback1 = '#1d4ed8', fallback2 = '#0f172a') {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 24;
+          canvas.height = 24;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 24, 24);
+          const data = ctx.getImageData(0, 0, 24, 24).data;
+          let r = 0, g = 0, b = 0, count = 0;
+          for (let i = 0; i < data.length; i += 16) {
+            const lum = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+            if (lum > 18 && lum < 235) {
+              r += data[i];
+              g += data[i + 1];
+              b += data[i + 2];
+              count++;
+            }
+          }
+          if (count > 0) {
+            r = Math.round((r / count) * 0.85);
+            g = Math.round((g / count) * 0.85);
+            b = Math.round((b / count) * 0.85);
+            document.documentElement.style.setProperty('--player-accent', `rgb(${r}, ${g}, ${b})`);
+            document.documentElement.style.setProperty('--player-accent-2', `rgb(${Math.max(10, Math.round(r * 0.35))}, ${Math.max(10, Math.round(g * 0.35))}, ${Math.max(18, Math.round(b * 0.45))})`);
+            return;
+          }
+        } catch (e) {}
+        document.documentElement.style.setProperty('--player-accent', fallback1);
+        document.documentElement.style.setProperty('--player-accent-2', fallback2);
+      };
+      img.onerror = () => {
+        document.documentElement.style.setProperty('--player-accent', fallback1);
+        document.documentElement.style.setProperty('--player-accent-2', fallback2);
+      };
+      img.src = imageSrc;
+    }
+
+    /* =====================================================================
+       7. ESTADO GLOBAL Y RENDERIZADO DE LA UI
+       ===================================================================== */
+    let tracks = [...DEMO_TRACKS];
+    let currentIndex = -1;
+    let isPlaying = false;
+    let activeLyricIndex = -1;
+    let currentBlobUrl = null;
+    let currentViewTab = 'artwork'; // 'artwork' | 'lyrics'
+
+    function updateGreeting() {
+      const hour = new Date().getHours();
+      let greet = 'Buenas noches';
+      if (hour >= 5 && hour < 12) greet = 'Buenos días';
+      else if (hour >= 12 && hour < 20) greet = 'Buenas tardes';
+      document.getElementById('greeting-text').textContent = greet;
+    }
+
+    function renderLibrary() {
+      const carousel = document.getElementById('carousel-container');
+      const list = document.getElementById('track-list-container');
+      document.getElementById('track-count-badge').textContent = `${tracks.length} ${tracks.length === 1 ? 'pista' : 'pistas'}`;
+
+      carousel.innerHTML = '';
+      list.innerHTML = '';
+
+      tracks.forEach((track, idx) => {
+        const isCurrent = idx === currentIndex;
+
+        // Tarjeta vertical del carrusel
+        const card = document.createElement('button');
+        card.className = 'carousel-card relative shrink-0 w-[68vw] max-w-[260px] h-[320px] overflow-hidden text-left bg-neutral-900 shadow-xl';
+        card.innerHTML = `
+          <img src="${track.cover}" alt="${track.title}" class="w-full h-full object-cover" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent"></div>
+          ${isCurrent ? `<span class="absolute top-3 right-3 glass-panel text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full text-white">Sonando</span>` : ''}
+          <div class="absolute bottom-0 left-0 right-0 p-4">
+            <h4 class="text-lg font-bold text-white leading-tight truncate">${track.title}</h4>
+            <p class="text-sm text-neutral-300 truncate mt-0.5">${track.artist}</p>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          playTrack(idx);
+          openPlayerView();
+        });
+        carousel.appendChild(card);
+
+        // Fila de la lista inferior
+        const row = document.createElement('div');
+        row.className = `flex items-center gap-3 p-2.5 rounded-2xl cursor-pointer transition ${isCurrent ? 'glass-panel' : 'hover:bg-white/5'}`;
+        row.innerHTML = `
+          <img src="${track.cover}" alt="${track.title}" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-neutral-900" />
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-semibold truncate ${isCurrent ? 'text-white' : 'text-neutral-100'}">${track.title}</p>
+            <p class="text-xs text-neutral-400 truncate">${track.artist}${track.isDemo ? ' · Demo' : ''}</p>
+          </div>
+          <span class="text-xs text-neutral-500 tabular-nums pr-2">${track.duration ? formatTime(track.duration) : ''}</span>
+        `;
+        row.addEventListener('click', () => {
+          playTrack(idx);
+        });
+        list.appendChild(row);
+      });
+    }
+
+    function renderLyrics(track) {
+      const container = document.getElementById('lyrics-list');
+      activeLyricIndex = -1;
+      container.innerHTML = '';
+
+      if (!track.lyrics || track.lyrics.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12">
+            <p class="text-lg font-semibold text-white/70 mb-2">Sin letras sincronizadas</p>
+            <p class="text-sm text-white/45 mb-5">Carga un archivo .LRC para ver las letras en tiempo real.</p>
+            <button id="inline-load-lrc" class="glass-panel px-5 py-2.5 rounded-full text-sm font-semibold text-white hover:bg-white/15 transition">Cargar .LRC</button>
+          </div>
+        `;
+        const btn = document.getElementById('inline-load-lrc');
+        if (btn) btn.addEventListener('click', () => document.getElementById('track-lrc-input').click());
+        return;
+      }
+
+      track.lyrics.forEach((line, idx) => {
+        const el = document.createElement('div');
+        el.className = 'lyric-line py-1';
+        el.dataset.index = idx;
+        el.innerHTML = `
+          <p class="text-2xl sm:text-3xl font-bold leading-snug tracking-tight">${line.text}</p>
+          ${line.translation ? `<p class="text-sm sm:text-base font-medium text-white/75 mt-1">${line.translation}</p>` : ''}
+        `;
+        el.addEventListener('click', () => seekTo(line.time));
+        container.appendChild(el);
+      });
+    }
+
+    function syncLyricsUI(currentTime) {
+      const track = tracks[currentIndex];
+      if (!track || !track.lyrics || track.lyrics.length === 0) return;
+
+      let idx = -1;
+      for (let i = 0; i < track.lyrics.length; i++) {
+        if (currentTime >= track.lyrics[i].time) idx = i;
+        else break;
+      }
+
+      if (idx === activeLyricIndex) return;
+      activeLyricIndex = idx;
+
+      const nodes = document.querySelectorAll('#lyrics-list .lyric-line');
+      nodes.forEach((n, i) => {
+        if (i === idx) {
+          n.classList.add('active');
+          if (currentViewTab === 'lyrics') {
+            n.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        } else {
+          n.classList.remove('active');
+        }
+      });
+    }
+
+    function updateProgressUI(current, duration) {
+      const pct = duration > 0 ? Math.min(100, (current / duration) * 100) : 0;
+      document.getElementById('seek-slider').value = pct;
+      document.getElementById('time-current').textContent = formatTime(current);
+      document.getElementById('time-duration').textContent = formatTime(duration);
+      document.getElementById('mini-progress-fill').style.width = `${pct}%`;
+    }
+
+    function updatePlayPauseIcons() {
+      const pauseSvg = `<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>`;
+      const playSvg = `<path d="M8 5v14l11-7z"/>`;
+      document.getElementById('player-play-icon').innerHTML = isPlaying ? pauseSvg : playSvg;
+      document.getElementById('mini-play-icon').innerHTML = isPlaying ? pauseSvg : playSvg;
+
+      const wrap = document.getElementById('artwork-wrap');
+      if (isPlaying) {
+        wrap.classList.add('playing');
+        wrap.classList.remove('paused');
+      } else {
+        wrap.classList.add('paused');
+        wrap.classList.remove('playing');
+      }
+    }
+
+    function updateMediaSession(track) {
+      if (!('mediaSession' in navigator)) return;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: track.title,
+          artist: track.artist,
+          album: 'Peach',
+          artwork: [{ src: track.cover, sizes: '512x512', type: 'image/png' }]
+        });
+        navigator.mediaSession.setActionHandler('play', () => togglePlay());
+        navigator.mediaSession.setActionHandler('pause', () => togglePlay());
+        navigator.mediaSession.setActionHandler('previoustrack', () => prevTrack());
+        navigator.mediaSession.setActionHandler('nexttrack', () => nextTrack());
+      } catch (e) {}
+    }
+
+    function playTrack(idx) {
+      if (idx < 0 || idx >= tracks.length) return;
+      currentIndex = idx;
+      const track = tracks[currentIndex];
+
+      stopDemoAudio();
+      audioEl.pause();
+      if (currentBlobUrl) {
+        URL.revokeObjectURL(currentBlobUrl);
+        currentBlobUrl = null;
+      }
+
+      // Actualizar UI del reproductor y mini-reproductor
+      document.getElementById('mini-player').classList.remove('hidden');
+      document.getElementById('mini-cover').src = track.cover;
+      document.getElementById('mini-title').textContent = track.title;
+      document.getElementById('mini-artist').textContent = track.artist;
+
+      document.getElementById('player-thumb').src = track.cover;
+      document.getElementById('player-header-title').textContent = track.title;
+      document.getElementById('player-header-artist').textContent = track.artist;
+      document.getElementById('player-cover-large').src = track.cover;
+      document.getElementById('player-title-large').textContent = track.title;
+      document.getElementById('player-artist-large').textContent = track.artist;
+
+      // Mostrar opción de eliminar solo para pistas importadas
+      document.getElementById('menu-delete-track').classList.toggle('hidden', !!track.isDemo);
+
+      applyDominantColor(track.cover, track.accent || '#1d4ed8', track.accent2 || '#0f172a');
+      renderLyrics(track);
+      renderLibrary();
+      updateMediaSession(track);
+
+      if (track.isDemo) {
+        demoCurrentTime = 0;
+        isPlaying = true;
+        updateProgressUI(0, track.duration);
+        syncLyricsUI(0);
+        startDemoPlayback(track);
+      } else {
+        const blob = new Blob([track.audioBuffer], { type: track.mimeType || 'audio/mpeg' });
+        currentBlobUrl = URL.createObjectURL(blob);
+        audioEl.src = currentBlobUrl;
+        audioEl.play().then(() => {
+          isPlaying = true;
+          updatePlayPauseIcons();
+        }).catch(() => {
+          isPlaying = false;
+          updatePlayPauseIcons();
+        });
+      }
+      updatePlayPauseIcons();
+    }
+
+    function togglePlay() {
+      if (currentIndex === -1) {
+        playTrack(0);
+        return;
+      }
+      const track = tracks[currentIndex];
+      if (track.isDemo) {
+        if (isPlaying) {
+          stopDemoAudio();
+          isPlaying = false;
+        } else {
+          isPlaying = true;
+          startDemoPlayback(track);
+        }
+      } else {
+        if (audioEl.paused) {
+          audioEl.play();
+          isPlaying = true;
+        } else {
+          audioEl.pause();
+          isPlaying = false;
+        }
+      }
+      updatePlayPauseIcons();
+    }
+
+    function seekTo(seconds) {
+      if (currentIndex === -1) return;
+      const track = tracks[currentIndex];
+      if (track.isDemo) {
+        demoCurrentTime = Math.max(0, Math.min(track.duration, seconds));
+        updateProgressUI(demoCurrentTime, track.duration);
+        syncLyricsUI(demoCurrentTime);
+      } else {
+        audioEl.currentTime = Math.max(0, Math.min(audioEl.duration || 0, seconds));
+      }
+    }
+
+    function nextTrack() {
+      if (tracks.length === 0) return;
+      playTrack((currentIndex + 1) % tracks.length);
+    }
+
+    function prevTrack() {
+      if (tracks.length === 0) return;
+      playTrack((currentIndex - 1 + tracks.length) % tracks.length);
+    }
+
+    audioEl.addEventListener('timeupdate', () => {
+      const track = tracks[currentIndex];
+      if (!track || track.isDemo) return;
+      updateProgressUI(audioEl.currentTime, audioEl.duration || 0);
+      syncLyricsUI(audioEl.currentTime);
+    });
+    audioEl.addEventListener('ended', nextTrack);
+    audioEl.addEventListener('loadedmetadata', () => {
+      const track = tracks[currentIndex];
+      if (!track || track.isDemo) return;
+      track.duration = audioEl.duration;
+      updateProgressUI(audioEl.currentTime, audioEl.duration);
+    });
+
+    /* =====================================================================
+       8. IMPORTACIÓN DE ARCHIVOS DE AUDIO (JSMEDIATAGS + INDEXEDDB)
+       ===================================================================== */
+    function readTags(file) {
+      return new Promise((resolve) => {
+        if (typeof window.jsmediatags === 'undefined') {
+          return resolve({ title: null, artist: null, cover: null });
+        }
+        window.jsmediatags.read(file, {
+          onSuccess: (tag) => {
+            const t = tag.tags || {};
+            let cover = null;
+            if (t.picture && t.picture.data && t.picture.format) {
+              let base64 = '';
+              for (let i = 0; i < t.picture.data.length; i++) {
+                base64 += String.fromCharCode(t.picture.data[i]);
+              }
+              cover = `data:${t.picture.format};base64,${btoa(base64)}`;
+            }
+            resolve({ title: t.title || null, artist: t.artist || null, cover });
+          },
+          onError: () => resolve({ title: null, artist: null, cover: null })
+        });
+      });
+    }
+
+    async function handleAudioFiles(fileList) {
+      const audioFiles = Array.from(fileList).filter((f) =>
+        f.type.startsWith('audio/') || /\.(mp3|flac|wav|ogg|m4a)$/i.test(f.name)
+      );
+      if (audioFiles.length === 0) {
+        showToast('No se encontraron archivos de audio válidos');
+        return;
+      }
+      showToast(`Importando ${audioFiles.length} ${audioFiles.length === 1 ? 'archivo' : 'archivos'}...`);
+
+      for (const file of audioFiles) {
+        const meta = await readTags(file);
+        const cleanName = file.name.replace(/\.[^/.]+$/, '');
+        const title = meta.title || cleanName;
+        const artist = meta.artist || 'Artista local';
+        const cover = meta.cover || generateFallbackCover(title);
+        const buffer = await file.arrayBuffer();
+
+        const trackObj = {
+          id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          isDemo: false,
+          title,
+          artist,
+          cover,
+          mimeType: file.type || 'audio/mpeg',
+          audioBuffer: buffer,
+          duration: 0,
+          lyrics: []
+        };
+
+        tracks.push(trackObj);
+        await dbSaveTrack(trackObj);
+      }
+
+      renderLibrary();
+      showToast(`¡${audioFiles.length} pista(s) guardadas localmente!`);
+    }
+
+    async function handleLrcFile(file) {
+      if (!file) return;
+      if (currentIndex === -1) {
+        showToast('Primero selecciona o reproduce una canción');
+        return;
+      }
+      const text = await file.text();
+      const parsed = parseLRC(text);
+      if (parsed.length === 0) {
+        showToast('El archivo .LRC no contiene marcas de tiempo válidas');
+        return;
+      }
+      const track = tracks[currentIndex];
+      track.lyrics = parsed;
+      if (!track.isDemo) {
+        await dbSaveTrack(track);
+      }
+      renderLyrics(track);
+      setViewTab('lyrics');
+      showToast('Letras sincronizadas cargadas');
+    }
+
+    /* =====================================================================
+       9. MOTOR DE CRISTAL PERSONALIZABLE (CSS VARIABLES + LOCALSTORAGE)
+       ===================================================================== */
+    const blurSlider = document.getElementById('blur-slider');
+    const vibrancySlider = document.getElementById('vibrancy-slider');
+    const blurValue = document.getElementById('blur-value');
+    const vibrancyValue = document.getElementById('vibrancy-value');
+
+    function applyGlassSettings(blurPx, vibrancyPct, save = true) {
+      document.documentElement.style.setProperty('--blur-amount', `${blurPx}px`);
+      document.documentElement.style.setProperty('--vibrancy-amount', `${vibrancyPct}%`);
+      blurSlider.value = blurPx;
+      vibrancySlider.value = vibrancyPct;
+      blurValue.textContent = `${blurPx}px`;
+      vibrancyValue.textContent = `${vibrancyPct}%`;
+      if (save) {
+        localStorage.setItem('peach-blur', String(blurPx));
+        localStorage.setItem('peach-vibrancy', String(vibrancyPct));
+      }
+    }
+
+    function loadGlassSettings() {
+      const savedBlur = parseInt(localStorage.getItem('peach-blur') ?? '15', 10);
+      const savedVib = parseInt(localStorage.getItem('peach-vibrancy') ?? '100', 10);
+      applyGlassSettings(isNaN(savedBlur) ? 15 : savedBlur, isNaN(savedVib) ? 100 : savedVib, false);
+    }
+
+    blurSlider.addEventListener('input', (e) => applyGlassSettings(e.target.value, vibrancySlider.value));
+    vibrancySlider.addEventListener('input', (e) => applyGlassSettings(blurSlider.value, e.target.value));
+    document.getElementById('reset-cristal-btn').addEventListener('click', () => {
+      applyGlassSettings(15, 100, true);
+      showToast('Cristal restablecido');
+    });
+
+    /* =====================================================================
+       10. NAVEGACIÓN Y EVENTOS DE INTERFAZ
+       ===================================================================== */
+    const playerView = document.getElementById('player-view');
+    const cristalView = document.getElementById('cristal-view');
+    const menuDropdown = document.getElementById('player-menu-dropdown');
+
+    function openPlayerView() { playerView.classList.add('open'); }
+    function closePlayerView() { playerView.classList.remove('open'); menuDropdown.classList.add('hidden'); }
+    function openCristalView() { cristalView.classList.add('open'); menuDropdown.classList.add('hidden'); }
+    function closeCristalView() { cristalView.classList.remove('open'); }
+
+    function setViewTab(tab) {
+      currentViewTab = tab;
+      const artPanel = document.getElementById('artwork-panel');
+      const lyrPanel = document.getElementById('lyrics-panel');
+      const tabArt = document.getElementById('tab-artwork');
+      const tabLyr = document.getElementById('tab-lyrics');
+
+      if (tab === 'lyrics') {
+        artPanel.classList.add('hidden');
+        lyrPanel.classList.remove('hidden');
+        tabLyr.classList.add('bg-white', 'text-black');
+        tabLyr.classList.remove('text-white/75');
+        tabArt.classList.remove('bg-white', 'text-black');
+        tabArt.classList.add('text-white/75');
+        // Centrar verso activo al abrir letras
+        setTimeout(() => {
+          const active = document.querySelector('#lyrics-list .lyric-line.active');
+          if (active) active.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 80);
+      } else {
+        lyrPanel.classList.add('hidden');
+        artPanel.classList.remove('hidden');
+        tabArt.classList.add('bg-white', 'text-black');
+        tabArt.classList.remove('text-white/75');
+        tabLyr.classList.remove('bg-white', 'text-black');
+        tabLyr.classList.add('text-white/75');
+      }
+    }
+
+    document.getElementById('open-cristal-btn').addEventListener('click', openCristalView);
+    document.getElementById('close-cristal-btn').addEventListener('click', closeCristalView);
+    document.getElementById('mini-player-bar').addEventListener('click', openPlayerView);
+    document.getElementById('close-player-btn').addEventListener('click', closePlayerView);
+
+    document.getElementById('mini-play-btn').addEventListener('click', togglePlay);
+    document.getElementById('mini-next-btn').addEventListener('click', nextTrack);
+    document.getElementById('player-play-btn').addEventListener('click', togglePlay);
+    document.getElementById('player-next-btn').addEventListener('click', nextTrack);
+    document.getElementById('player-prev-btn').addEventListener('click', prevTrack);
+
+    document.getElementById('tab-artwork').addEventListener('click', () => setViewTab('artwork'));
+    document.getElementById('tab-lyrics').addEventListener('click', () => setViewTab('lyrics'));
+    document.getElementById('player-toggle-lyrics-quick').addEventListener('click', () => {
+      setViewTab(currentViewTab === 'lyrics' ? 'artwork' : 'lyrics');
+    });
+
+    document.getElementById('seek-slider').addEventListener('input', (e) => {
+      const track = tracks[currentIndex];
+      if (!track) return;
+      const dur = track.isDemo ? track.duration : (audioEl.duration || 0);
+      seekTo((e.target.value / 100) * dur);
+    });
+
+    // Botones de importación
+    document.getElementById('btn-import-audio').addEventListener('click', () => document.getElementById('audio-file-input').click());
+    document.getElementById('btn-import-folder').addEventListener('click', () => document.getElementById('folder-file-input').click());
+    document.getElementById('btn-import-lrc-home').addEventListener('click', () => document.getElementById('track-lrc-input').click());
+    document.getElementById('player-lrc-btn').addEventListener('click', () => document.getElementById('track-lrc-input').click());
+
+    document.getElementById('audio-file-input').addEventListener('change', (e) => { handleAudioFiles(e.target.files); e.target.value = ''; });
+    document.getElementById('folder-file-input').addEventListener('change', (e) => { handleAudioFiles(e.target.files); e.target.value = ''; });
+    document.getElementById('track-lrc-input').addEventListener('change', (e) => { handleLrcFile(e.target.files[0]); e.target.value = ''; });
+
+    // Menú (...) del reproductor
+    document.getElementById('player-menu-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      menuDropdown.classList.toggle('hidden');
+    });
+    document.addEventListener('click', () => menuDropdown.classList.add('hidden'));
+    document.getElementById('menu-load-lrc').addEventListener('click', () => document.getElementById('track-lrc-input').click());
+    document.getElementById('menu-open-cristal').addEventListener('click', openCristalView);
+    document.getElementById('menu-delete-track').addEventListener('click', async () => {
+      const track = tracks[currentIndex];
+      if (!track || track.isDemo) return;
+      await dbDeleteTrack(track.id);
+      tracks.splice(currentIndex, 1);
+      renderLibrary();
+      showToast('Pista eliminada');
+      if (tracks.length > 0) playTrack(0);
+    });
+
+    /* =====================================================================
+       11. INICIALIZACIÓN
+       ===================================================================== */
+    window.addEventListener('DOMContentLoaded', async () => {
+      updateGreeting();
+      loadGlassSettings();
+      try {
+        await openDB();
+        const savedTracks = await dbGetAllTracks();
+        if (savedTracks.length > 0) {
+          tracks = [...DEMO_TRACKS, ...savedTracks];
+        }
+      } catch (e) {
+        console.warn('IndexedDB no disponible:', e);
+      }
+      renderLibrary();
+    });
+  </script>
+</body>
+</html>
