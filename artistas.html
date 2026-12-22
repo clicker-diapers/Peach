@@ -1,0 +1,39 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nectar para artistas</title><style>
+[hidden]{display:none!important}body{background:#000;color:#fff;font:16px/1.4 system-ui,sans-serif;max-width:460px;margin:auto;padding:20px}
+input,textarea,button{font:inherit;width:100%;box-sizing:border-box;margin:6px 0;padding:12px;border-radius:14px;border:0;background:#ffffff1c;color:#fff}
+button{background:#fff;color:#000;font-weight:700;cursor:pointer}button:disabled{opacity:.5}input[type=checkbox]{width:auto}li{margin:10px 0}li button{width:auto;padding:4px 12px;margin-left:8px}img{width:80px;height:80px;border-radius:50%;object-fit:cover}a{color:#8fb4ff}
+</style></head><body>
+<a href="./">Volver a la música</a><h1>Artistas</h1><p id="msg" role="status"></p>
+<section id="auth"><input id="email" type="email" placeholder="Correo" aria-label="Correo"><input id="pass" type="password" placeholder="Contraseña (mínimo 6)" aria-label="Contraseña"><button id="in">Entrar</button><button id="up">Crear cuenta</button></section>
+<section id="panel" hidden>
+<h2>Mi perfil</h2><img id="pic" alt="Tu foto" hidden><input id="name" placeholder="Nombre artístico" maxlength="60"><label>Foto<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><button id="save">Guardar perfil</button>
+<h2>Subir canción</h2><input id="title" placeholder="Título" maxlength="100"><label>Audio (máx. 20 MB)<input id="audio" type="file" accept="audio/*"></label><label>Portada<input id="cover" type="file" accept="image/jpeg,image/png,image/webp"></label><textarea id="lyrics" rows="4" placeholder="Letra (opcional)"></textarea>
+<label><input id="rights" type="checkbox"> Tengo todos los derechos de esta canción y su portada, y autorizo publicarla.</label><button id="send">Enviar a revisión</button>
+<h2>Mis canciones</h2><ul id="list"></ul><button id="out">Cerrar sesión</button></section>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const sb=supabase.createClient('https://hjdukytgnmwkoqnzbqeq.supabase.co','sb_publishable_NgvbIGdWoWba5DWa-Gh-lA_ZS5Xti-z');
+let uid,profile;const say=t=>$('msg').textContent=t;
+const ok=r=>{if(r.error)throw r.error;return r.data};
+const run=(id,fn)=>$(id).onclick=async()=>{$(id).disabled=true;say('Un momento…');try{say(await fn()||'')}catch(e){say('No se ha podido: '+e.message)}$(id).disabled=false};
+async function upload(f){const path=uid+'/'+crypto.randomUUID()+'.'+f.name.split('.').pop().toLowerCase();ok(await sb.storage.from('media').upload(path,f));return path}
+async function refresh(){const s=ok(await sb.auth.getSession()).session;uid=s?.user.id;$('auth').hidden=!!uid;$('panel').hidden=!uid;if(!uid)return;
+ profile=ok(await sb.from('artists').select().eq('id',uid).maybeSingle());$('name').value=profile?.name||'';
+ if(profile?.photo_path){const u=ok(await sb.storage.from('media').createSignedUrl(profile.photo_path,3600));$('pic').src=u.signedUrl}$('pic').hidden=!profile?.photo_path;
+ const songs=ok(await sb.from('songs').select().eq('artist_id',uid).order('created_at',{ascending:false}));$('list').textContent=songs.length?'':'Aún no has subido canciones.';
+ for(const x of songs){const li=document.createElement('li'),b=document.createElement('button');li.textContent=x.title+': '+{pending:'pendiente',approved:'publicada',rejected:'rechazada'}[x.status];b.textContent='Borrar';
+  b.onclick=async()=>{if(!confirm('¿Borrar "'+x.title+'"?'))return;try{ok(await sb.from('songs').delete().eq('id',x.id));ok(await sb.storage.from('media').remove([x.audio_path,x.cover_path].filter(Boolean)));await refresh()}catch(e){say('No se ha podido borrar: '+e.message)}};li.append(b);$('list').append(li)}}
+const creds=()=>({email:$('email').value.trim(),password:$('pass').value});
+run('in',async()=>{ok(await sb.auth.signInWithPassword(creds()));await refresh()});
+run('up',async()=>{const d=ok(await sb.auth.signUp(creds()));if(!d.session)return 'Revisa tu correo para confirmar la cuenta.';await refresh()});
+run('out',async()=>{ok(await sb.auth.signOut());await refresh()});
+run('save',async()=>{const name=$('name').value.trim();if(!name)return 'Escribe tu nombre artístico.';const f=$('photo').files[0];
+ ok(await sb.from('artists').upsert({id:uid,name,photo_path:f?await upload(f):profile?.photo_path??null}));await refresh();return 'Perfil guardado.'});
+run('send',async()=>{const title=$('title').value.trim(),a=$('audio').files[0],c=$('cover').files[0];
+ if(!profile)return 'Primero guarda tu perfil.';if(!title||!a)return 'Faltan el título o el audio.';if(!$('rights').checked)return 'Tienes que confirmar los derechos.';
+ ok(await sb.from('songs').insert({title,audio_path:await upload(a),cover_path:c?await upload(c):null,lyrics:$('lyrics').value||null,rights_ok:true}));
+ for(const id of ['title','audio','cover','lyrics'])$(id).value='';$('rights').checked=false;await refresh();return 'Enviada. Queda pendiente de revisión.'});
+refresh().catch(e=>say('No se ha podido conectar: '+e.message));
+</script></body></html>
