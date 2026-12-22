@@ -1,0 +1,51 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nectar</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#1b1033">
+<style>
+:root{--bg:#1b1033;--fg:#fbf6ff;--dim:#b6a6d4;--acc:#ffb82e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 ui-rounded,system-ui,sans-serif;padding:env(safe-area-inset-top) 16px 190px}
+h1{font-size:2.4rem;margin:20px 0 12px}
+button,.add{font:inherit;border:0;border-radius:99px;padding:10px 18px;background:var(--acc);color:#1b1033;font-weight:700;cursor:pointer}
+input[type=file]{position:absolute;opacity:0;width:1px}.add:focus-within,button:focus-visible{outline:3px solid #fff}
+li button{width:100%;text-align:left;background:none;color:var(--fg);border-radius:8px;border-bottom:1px solid #ffffff22;padding:14px 4px}
+ul{list-style:none;padding:0}li.on button{color:var(--acc)}
+#lyr p{margin:8px 0;color:var(--dim);font-size:1.3rem}#lyr p.on{color:var(--fg);font-weight:800}
+footer{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));background:#ffffff1f;backdrop-filter:blur(24px);border-radius:24px;padding:12px 16px;text-align:center}
+#seek{width:100%;accent-color:var(--acc)}footer button{margin:0 6px}
+</style></head><body>
+<h1>Nectar</h1>
+<label class="add">Añadir canciones<input id="files" type="file" multiple accept="audio/*,.mp3,.m4a,.lrc"></label>
+<p id="msg" role="status"></p><div id="lyr"></div><ul id="list"></ul>
+<footer><div id="now">Elige una canción</div><input id="seek" type="range" value="0" max="100" aria-label="Posición">
+<button id="prev">Anterior</button><button id="play">Reproducir</button><button id="next">Siguiente</button></footer>
+<audio id="a"></audio>
+<script>
+const $=id=>document.getElementById(id);let db,songs=[],cur=-1,lines=[],url;
+const base=n=>n.replace(/\.[^.]+$/,'');
+const store=m=>db.transaction('s',m).objectStore('s');
+const req=indexedDB.open('nectar',1);
+req.onupgradeneeded=()=>req.result.createObjectStore('s',{keyPath:'name'});
+req.onsuccess=()=>{db=req.result;load()};
+req.onerror=()=>$('msg').textContent='No se puede guardar en este navegador. Prueba fuera del modo privado.';
+function load(){store('readonly').getAll().onsuccess=e=>{const playing=songs[cur]?.name;songs=e.target.result;cur=songs.findIndex(s=>s.name===playing);draw()}}
+function draw(){$('list').textContent='';songs.forEach((s,i)=>{const li=document.createElement('li'),b=document.createElement('button');b.textContent=s.name;b.onclick=()=>start(i);li.className=i===cur?'on':'';li.append(b);$('list').append(li)});
+ $('msg').textContent=songs.length?'':'Aún no hay canciones. Añade audios; si incluyes un .lrc con el mismo nombre, verás la letra.'}
+$('files').onchange=async e=>{const all=[...e.target.files],lrc={};
+ for(const f of all)if(/\.lrc$/i.test(f.name))lrc[base(f.name)]=await f.text();
+ const t=db.transaction('s','readwrite'),s=t.objectStore('s');
+ for(const f of all)if(!/\.lrc$/i.test(f.name))s.put({name:base(f.name),file:f,lrc:lrc[base(f.name)]||''});
+ for(const n in lrc){const g=s.get(n);g.onsuccess=()=>{if(g.result)s.put({...g.result,lrc:lrc[n]})}}
+ t.oncomplete=load;t.onabort=()=>$('msg').textContent='No se han podido guardar. Puede que falte espacio.';e.target.value=''};
+function parse(txt){const out=[];for(const l of txt.split('\n')){const text=l.replace(/\[[^\]]*\]/g,'').trim();for(const m of l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g))out.push({t:+m[1]*60+ +m[2],text})}return out.sort((a,b)=>a.t-b.t)}
+function start(i){if(!songs.length)return;cur=(i+songs.length)%songs.length;const s=songs[cur];URL.revokeObjectURL(url);url=URL.createObjectURL(s.file);a.src=url;a.play();$('now').textContent=s.name;
+ lines=parse(s.lrc);$('lyr').textContent='';lines.forEach(l=>{const p=document.createElement('p');p.textContent=l.text||'♪';$('lyr').append(p)});draw();
+ if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'Nectar'})}
+const a=$('a');
+$('play').onclick=()=>cur<0?start(0):a.paused?a.play():a.pause();
+$('prev').onclick=()=>start(cur-1);$('next').onclick=()=>start(cur+1);a.onended=()=>start(cur+1);
+a.onplay=()=>$('play').textContent='Pausar';a.onpause=()=>$('play').textContent='Reproducir';
+let last=-1;a.onloadstart=()=>last=-1;
+a.ontimeupdate=()=>{$('seek').value=a.currentTime/a.duration*100||0;const i=lines.findLastIndex(l=>l.t<=a.currentTime);if(i!==last){last=i;[...$('lyr').children].forEach((p,j)=>p.className=j===i?'on':'');$('lyr').children[i]?.scrollIntoView({block:'center',behavior:'smooth'})}};
+$('seek').oninput=e=>{if(a.duration)a.currentTime=e.target.value/100*a.duration};
+if('mediaSession' in navigator){const m=navigator.mediaSession;m.setActionHandler('previoustrack',()=>start(cur-1));m.setActionHandler('nexttrack',()=>start(cur+1))}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
